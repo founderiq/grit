@@ -302,12 +302,28 @@ describe("modelos del pedido", () => {
   });
 
   it("caso C: pack de 3 Verde, Rosa, Azul — sin tocar importes", () => {
-    const negro = calcular(base({ packId: "3", modelos: ["negro", "negro", "negro"] }));
+    const gris = calcular(base({ packId: "3", modelos: ["gris", "gris", "gris"] }));
     const p = calcular(base({ packId: "3", modelos: ["verde", "rosa", "azul"] }));
     expect(p.modelos).toEqual(["verde", "rosa", "azul"]);
-    expect(p.total).toBe(negro.total);
-    expect(p.subtotal).toBe(negro.subtotal);
-    expect(p.items).toEqual(negro.items);
+    expect(p.total).toBe(gris.total);
+    expect(p.subtotal).toBe(gris.subtotal);
+    expect(p.items).toEqual(gris.items);
+  });
+
+  it("rechaza un pedido con Negro (agotado) en el pack o en la extra", () => {
+    const enPack = validarYCalcular(base({ packId: "2", modelos: ["azul", "negro"] }));
+    expect(enPack.ok).toBe(false);
+    if (!enPack.ok) {
+      expect(enPack.errores).toContainEqual({ campo: "modelos", codigo: "modelo_agotado" });
+    }
+
+    const enExtra = validarYCalcular(
+      base({ packId: "1", extra: true, modelos: ["azul"], modeloExtra: "negro" }),
+    );
+    expect(enExtra.ok).toBe(false);
+    if (!enExtra.ok) {
+      expect(enExtra.errores).toContainEqual({ campo: "modeloExtra", codigo: "modelo_agotado" });
+    }
   });
 
   it("pack de 1 × 3 lleva tres modelos", () => {

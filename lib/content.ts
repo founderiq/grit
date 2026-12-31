@@ -213,11 +213,17 @@ export type ProductoModelo = {
   /** Foto oficial del modelo. Asset independiente de la galería general. */
   src: string;
   alt: string;
+  /**
+   * Modelo sin stock: se sigue mostrando (con su foto) pero marcado
+   * "Agotado" y no se puede elegir ni comprar.
+   */
+  agotado?: boolean;
 };
 
 /**
  * Los seis modelos, en el orden en que se ofrecen. Todos cuestan lo mismo:
- * el precio depende solo del pack. No hay stock ni SKU por modelo.
+ * el precio depende solo del pack. No hay SKU por modelo: lo único que se
+ * marca es si un modelo está agotado.
  */
 export const PRODUCTO_MODELOS: ProductoModelo[] = [
   {
@@ -225,6 +231,7 @@ export const PRODUCTO_MODELOS: ProductoModelo[] = [
     nombre: "Negro",
     src: "/img/variants/grit-negro.webp",
     alt: "Par de pulseras GRIT modelo Negro, con el logo GRIT y la cruz bordada",
+    agotado: true,
   },
   {
     id: "azul",
@@ -258,8 +265,11 @@ export const PRODUCTO_MODELOS: ProductoModelo[] = [
   },
 ];
 
-/** Modelo con el que nace cada pulsera: siempre hay una selección válida. */
-export const MODELO_POR_DEFECTO: ModeloId = "negro";
+/**
+ * Modelo con el que nace cada pulsera: siempre hay una selección válida.
+ * Tiene que ser un modelo con stock (Negro está agotado).
+ */
+export const MODELO_POR_DEFECTO: ModeloId = "azul";
 
 export const PRODUCTO_MODELOS_COPY = {
   tituloUno: "Elegí tu modelo",
@@ -269,6 +279,10 @@ export const PRODUCTO_MODELOS_COPY = {
   ampliar: (n: number, nombre: string) => `Ampliar pulsera ${n}: ${nombre}`,
   cerrarPreview: "Cerrar vista ampliada",
   modeloExtra: "Modelo",
+  agotado: "Agotado",
+  /** Aviso del checkout cuando el pedido trae un modelo sin stock. */
+  agotadoEnPedido: (nombres: string) =>
+    `${nombres} está agotado. Volvé al producto y elegí otro color para poder confirmar tu pedido.`,
 } as const;
 
 /* ------------------------------------------------------------

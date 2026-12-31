@@ -18,7 +18,7 @@ import {
 export const esModeloId = (v: unknown): v is ModeloId =>
   typeof v === "string" && PRODUCTO_MODELOS.some((m) => m.id === v);
 
-/** Busca un modelo por id. Cae a Negro si el id no existe. */
+/** Busca un modelo por id. Cae al modelo por defecto si el id no existe. */
 export function getModelo(id: string | null | undefined): ProductoModelo {
   return (
     PRODUCTO_MODELOS.find((m) => m.id === id) ??
@@ -27,8 +27,8 @@ export function getModelo(id: string | null | undefined): ProductoModelo {
 }
 
 /**
- * Nombre para mostrar de un id guardado. A diferencia de `getModelo`, no cae a
- * Negro: un id desconocido (un modelo que se retiró del catálogo) se muestra
+ * Nombre para mostrar de un id guardado. A diferencia de `getModelo`, no cae
+ * al modelo por defecto: un id desconocido (un modelo que se retiró del catálogo) se muestra
  * tal cual, para no inventar un color que el cliente no pidió.
  */
 export function nombreModelo(id: string): string {
@@ -54,12 +54,12 @@ export function unidadesDelPack(
  * Ajusta la elección al largo del pack, conservando lo que sigue siendo
  * válido:
  *   - las posiciones que ya existían se mantienen (Azul sigue siendo Azul);
- *   - las nuevas nacen en Negro;
+ *   - las nuevas nacen en el modelo por defecto (Azul);
  *   - las que sobran se descartan;
- *   - un id inválido en una posición vuelve a Negro.
+ *   - un id inválido en una posición vuelve al modelo por defecto.
  *
- * Así, pasar de 2 a 3 conserva las dos primeras y agrega Negro, y volver de 3
- * a 2 solo quita la tercera.
+ * Así, pasar de 2 a 3 conserva las dos primeras y agrega una Azul, y volver
+ * de 3 a 2 solo quita la tercera.
  */
 export function ajustarModelos(
   modelos: readonly unknown[] | null | undefined,
@@ -71,6 +71,20 @@ export function ajustarModelos(
     const v = previos[i];
     return esModeloId(v) ? v : MODELO_POR_DEFECTO;
   });
+}
+
+/** `true` si el modelo existe y está marcado como agotado (hoy: Negro). */
+export const estaAgotado = (id: string | null | undefined): boolean =>
+  PRODUCTO_MODELOS.some((m) => m.id === id && m.agotado === true);
+
+/**
+ * Modelos agotados presentes en una elección, sin repetir y en orden de
+ * catálogo. Vacío si todo tiene stock.
+ */
+export function modelosAgotados(
+  modelos: readonly (string | null | undefined)[],
+): ProductoModelo[] {
+  return PRODUCTO_MODELOS.filter((m) => m.agotado === true && modelos.includes(m.id));
 }
 
 /** "Negro · Azul · Floral" — la forma compacta que usan carrito y checkout. */
@@ -114,7 +128,8 @@ export function modelosDeMetadata(metadata: unknown): ModelosGuardados {
 
 /**
  * `negro,azul,floral` → `["negro", "azul", "floral"]`. Conserva las posiciones:
- * un valor desconocido queda en Negro. El largo final lo ajusta quien lo usa.
+ * un valor desconocido queda en el modelo por defecto. El largo final lo
+ * ajusta quien lo usa.
  */
 export function modelosDesdeParam(v: string | null | undefined): ModeloId[] {
   const partes = (v ?? "").split(",").map((s) => s.trim()).filter(Boolean);

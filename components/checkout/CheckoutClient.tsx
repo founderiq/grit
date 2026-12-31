@@ -21,7 +21,8 @@ import {
   type MetodoPago,
   type PedidoBase,
 } from "@/lib/checkout";
-import { CHECKOUT, type ZonaId } from "@/lib/content";
+import { CHECKOUT, PRODUCTO_MODELOS_COPY, type ZonaId } from "@/lib/content";
+import { modelosAgotados } from "@/lib/modelos";
 import { trackAddPaymentInfo, trackInitiateCheckout } from "@/lib/meta-pixel";
 import {
   claveSesionCheckout,
@@ -214,6 +215,16 @@ export default function CheckoutClient() {
     setIntentado(true);
     setErrorEnvio(null);
     avanzarPaso("review");
+
+    // Un modelo agotado (por ejemplo, Negro en un carrito guardado antes de
+    // que se agotara) no se puede comprar: se avisa y no se envía nada.
+    const agotados = modelosAgotados([...modelos, modeloExtra]);
+    if (agotados.length > 0) {
+      setErrorEnvio(
+        PRODUCTO_MODELOS_COPY.agotadoEnPedido(agotados.map((m) => m.nombre).join(", ")),
+      );
+      return;
+    }
 
     const nuevos = validarContacto(campos);
     setErrores(nuevos);

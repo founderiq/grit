@@ -333,7 +333,7 @@ describe("modelos del pedido", () => {
       ...CUERPO_OK,
       packId: "3",
       extra: true,
-      modelos: ["negro", "azul", "floral"],
+      modelos: ["gris", "azul", "floral"],
       modeloExtra: "rosa",
     });
 
@@ -342,7 +342,7 @@ describe("modelos del pedido", () => {
       origen: "checkout_web",
       unidades: 4,
       envio_gratis: true,
-      modelos: ["negro", "azul", "floral"],
+      modelos: ["gris", "azul", "floral"],
       modelo_extra: "rosa",
     });
     // Los ítems siguen siendo el pack y la extra, como siempre.
@@ -352,7 +352,7 @@ describe("modelos del pedido", () => {
     ]);
 
     const texto = JSON.parse(fetchMock.mock.calls[0]![1].body).text as string;
-    expect(texto).toContain("Modelos: Negro · Azul · Floral");
+    expect(texto).toContain("Modelos: Gris · Azul · Floral");
     expect(texto).toContain("Modelo extra: Rosa");
   });
 

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 import { IconCheck, IconChevronDown } from "@/components/ui/ProductoIcons";
-import { PRODUCTO_MODELOS, type ModeloId } from "@/lib/content";
+import { PRODUCTO_MODELOS, PRODUCTO_MODELOS_COPY, type ModeloId } from "@/lib/content";
 import { getModelo } from "@/lib/modelos";
 
 /** Alto aproximado de la lista abierta, para decidir si abre hacia arriba. */
@@ -18,6 +18,9 @@ const ALTO_LISTA = 330;
  * al botón, Tab cierra y sigue el orden normal. El click afuera cierra.
  *
  * Nunca hay un estado "sin elegir": siempre muestra un modelo válido.
+ *
+ * Un modelo agotado sigue en la lista, con su foto, pero marcado "Agotado" y
+ * deshabilitado: ni el click ni el teclado lo eligen.
  */
 export default function SelectorModelo({
   valor,
@@ -61,6 +64,8 @@ export default function SelectorModelo({
 
   const elegir = (i: number) => {
     const m = PRODUCTO_MODELOS[i];
+    // Agotado: no se elige y la lista queda abierta para elegir otro.
+    if (m?.agotado) return;
     if (m) onCambio(m.id);
     cerrar(true);
   };
@@ -152,6 +157,11 @@ export default function SelectorModelo({
           className="min-w-0 flex-1 truncate font-archivo text-[14px] font-bold text-tinta"
         >
           {modelo.nombre}
+          {modelo.agotado && (
+            <span className="ml-2 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-tierra-oscura">
+              {PRODUCTO_MODELOS_COPY.agotado}
+            </span>
+          )}
         </span>
         <IconChevronDown
           width={16}
@@ -176,30 +186,41 @@ export default function SelectorModelo({
         >
           {PRODUCTO_MODELOS.map((m, i) => {
             const elegido = m.id === valor;
+            const agotado = m.agotado === true;
             return (
               <li
                 key={m.id}
                 id={`${id}-op-${i}`}
                 role="option"
                 aria-selected={elegido}
+                aria-disabled={agotado || undefined}
                 onClick={() => elegir(i)}
                 onMouseMove={() => activo !== i && setActivo(i)}
                 // La opción activa lleva borde tinta además del fondo: es el
                 // indicador de foco del teclado dentro de la lista.
-                className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-strip border-hairline px-[6px] py-[5px] ${
-                  i === activo ? "border-tinta bg-superficie-clara" : "border-transparent"
-                }`}
+                className={`flex min-h-11 items-center gap-3 rounded-strip border-hairline px-[6px] py-[5px] ${
+                  agotado ? "cursor-not-allowed" : "cursor-pointer"
+                } ${i === activo ? "border-tinta bg-superficie-clara" : "border-transparent"}`}
               >
-                <span className="relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-image border-hairline border-borde-claro bg-white">
+                <span
+                  className={`relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-image border-hairline border-borde-claro bg-white ${
+                    agotado ? "opacity-50" : ""
+                  }`}
+                >
                   <Image src={m.src} alt="" fill sizes="40px" className="object-contain" />
                 </span>
                 <span
-                  className={`min-w-0 flex-1 text-[14px] text-tinta ${
-                    elegido ? "font-bold" : "font-medium"
-                  }`}
+                  className={`min-w-0 flex-1 text-[14px] ${
+                    agotado ? "text-gris-oscuro line-through" : "text-tinta"
+                  } ${elegido ? "font-bold" : "font-medium"}`}
                 >
                   {m.nombre}
                 </span>
+                {agotado && (
+                  <span className="flex-shrink-0 rounded-pill border-hairline border-borde-claro bg-superficie-input px-2 py-[3px] font-mono text-[8.5px] font-semibold uppercase tracking-[0.08em] text-tierra-oscura">
+                    {PRODUCTO_MODELOS_COPY.agotado}
+                  </span>
+                )}
                 {elegido && <IconCheck width={16} className="flex-shrink-0 text-tinta" />}
               </li>
             );

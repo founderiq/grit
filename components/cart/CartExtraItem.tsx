@@ -11,14 +11,15 @@ import {
   fmtGs,
   type ModeloId,
 } from "@/lib/content";
-import { esModeloId, getModelo } from "@/lib/modelos";
+import { esModeloId, estaAgotado, getModelo } from "@/lib/modelos";
 
 /**
  * Fila de la pulsera extra promocional.
  * Sin stepper y sin campo de cantidad: solo el ícono de basurero. La extra
  * existe una sola vez o no existe.
  *
- * Como es una pulsera más, también tiene modelo: nace en Negro y se cambia
+ * Como es una pulsera más, también tiene modelo: nace en el modelo por
+ * defecto y se cambia
  * acá mismo con un select nativo, que es compacto y cómodo en mobile. La
  * miniatura muestra el modelo elegido.
  */
@@ -69,13 +70,15 @@ export default function CartExtraItem({
                   id={selectId}
                   value={elegido.id}
                   onChange={(e) => {
-                    if (esModeloId(e.target.value)) onCambiarModelo(e.target.value);
+                    const v = e.target.value;
+                    if (esModeloId(v) && !estaAgotado(v)) onCambiarModelo(v);
                   }}
                   className="min-h-9 appearance-none rounded-pill border-hairline border-borde-claro bg-superficie-input py-1 pl-3 pr-8 text-[12.5px] font-semibold text-tinta transition-[border-color] duration-control hover:border-gris-claro lg:min-h-8"
                 >
                   {PRODUCTO_MODELOS.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.nombre}
+                    // Un modelo agotado se ve en la lista pero no se puede elegir.
+                    <option key={m.id} value={m.id} disabled={m.agotado === true}>
+                      {m.agotado ? `${m.nombre} · ${PRODUCTO_MODELOS_COPY.agotado}` : m.nombre}
                     </option>
                   ))}
                 </select>

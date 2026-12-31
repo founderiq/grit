@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   agruparModelos,
   ajustarModelos,
+  estaAgotado,
   getModelo,
+  modelosAgotados,
   modelosAParam,
   modelosDeMetadata,
   modelosDesdeParam,
@@ -11,7 +13,7 @@ import {
 } from "@/lib/modelos";
 import { ESTADO_INICIAL, cartReducer, totalesDeEstado, type CartState } from "@/lib/cart";
 import { modelosDelPedido, pedidoDesdeParams, totalesCheckout } from "@/lib/checkout";
-import { PRODUCTO_MODELOS } from "@/lib/content";
+import { MODELO_POR_DEFECTO, PRODUCTO_MODELOS } from "@/lib/content";
 
 /**
  * Modelos (colores) de la pulsera: cómo se ajusta la elección al cambiar de
@@ -31,39 +33,63 @@ describe("catálogo", () => {
     ]);
   });
 
-  it("un id desconocido cae a Negro para mostrar una foto, pero no para nombrarlo", () => {
-    expect(getModelo("violeta").id).toBe("negro");
+  it("un id desconocido cae al modelo por defecto (Azul) para mostrar una foto, pero no para nombrarlo", () => {
+    expect(getModelo("violeta").id).toBe("azul");
     expect(nombreModelo("violeta")).toBe("Violeta");
     expect(nombreModelo("azul")).toBe("Azul");
   });
 });
 
 describe("ajustarModelos — cambio de cantidad", () => {
-  it("por defecto todas las pulseras nacen en Negro", () => {
-    expect(ajustarModelos([], 3)).toEqual(["negro", "negro", "negro"]);
+  it("por defecto todas las pulseras nacen en Azul (Negro está agotado)", () => {
+    expect(ajustarModelos([], 3)).toEqual(["azul", "azul", "azul"]);
   });
 
-  it("caso D: de 2 a 3 conserva las dos y agrega Negro", () => {
-    expect(ajustarModelos(["azul", "floral"], 3)).toEqual(["azul", "floral", "negro"]);
+  it("caso D: de 2 a 3 conserva las dos y agrega Azul", () => {
+    expect(ajustarModelos(["verde", "floral"], 3)).toEqual(["verde", "floral", "azul"]);
   });
 
   it("caso E: de 3 a 2 quita solo la tercera", () => {
     expect(ajustarModelos(["azul", "floral", "rosa"], 2)).toEqual(["azul", "floral"]);
   });
 
-  it("un id inválido en una posición vuelve a Negro sin mover las demás", () => {
-    expect(ajustarModelos(["azul", "violeta", 3, "rosa"], 4)).toEqual([
+  it("un id inválido en una posición vuelve a Azul sin mover las demás", () => {
+    expect(ajustarModelos(["verde", "violeta", 3, "rosa"], 4)).toEqual([
+      "verde",
       "azul",
-      "negro",
-      "negro",
+      "azul",
       "rosa",
     ]);
   });
 
   it("tolera null, undefined y no-arrays", () => {
-    expect(ajustarModelos(null, 1)).toEqual(["negro"]);
-    expect(ajustarModelos(undefined, 2)).toEqual(["negro", "negro"]);
-    expect(ajustarModelos("azul" as unknown as string[], 1)).toEqual(["negro"]);
+    expect(ajustarModelos(null, 1)).toEqual(["azul"]);
+    expect(ajustarModelos(undefined, 2)).toEqual(["azul", "azul"]);
+    expect(ajustarModelos("verde" as unknown as string[], 1)).toEqual(["azul"]);
+  });
+});
+
+describe("modelo agotado (Negro)", () => {
+  it("Negro está agotado y el resto tiene stock", () => {
+    expect(estaAgotado("negro")).toBe(true);
+    for (const id of ["azul", "verde", "gris", "rosa", "floral"]) {
+      expect(estaAgotado(id)).toBe(false);
+    }
+    expect(estaAgotado("violeta")).toBe(false);
+    expect(estaAgotado(null)).toBe(false);
+  });
+
+  it("sigue en el catálogo, con su foto, y el modelo por defecto no está agotado", () => {
+    const negro = PRODUCTO_MODELOS.find((m) => m.id === "negro")!;
+    expect(negro.agotado).toBe(true);
+    expect(negro.src).toBe("/img/variants/grit-negro.webp");
+    expect(estaAgotado(MODELO_POR_DEFECTO)).toBe(false);
+  });
+
+  it("modelosAgotados detecta Negro en el pack o en la extra, sin repetir", () => {
+    expect(modelosAgotados(["azul", "rosa", null]).length).toBe(0);
+    expect(modelosAgotados(["negro", "azul", "negro"]).map((m) => m.nombre)).toEqual(["Negro"]);
+    expect(modelosAgotados(["azul", "negro"]).map((m) => m.id)).toEqual(["negro"]);
   });
 });
 
@@ -88,9 +114,9 @@ describe("carrito — los modelos viajan con el pack", () => {
     expect(s.modelos).toEqual(["verde", "rosa", "azul"]);
   });
 
-  it("sin modelos (llamada vieja) completa en Negro", () => {
+  it("sin modelos (llamada vieja) completa en Azul", () => {
     const s = cartReducer(ESTADO_INICIAL, { type: "agregarBundle", id: "2" });
-    expect(s.modelos).toEqual(["negro", "negro"]);
+    expect(s.modelos).toEqual(["azul", "azul"]);
   });
 
   it("agregar otro pack reemplaza también los modelos", () => {
@@ -99,12 +125,12 @@ describe("carrito — los modelos viajan con el pack", () => {
     expect(b.modelos).toEqual(["rosa"]);
   });
 
-  it("el stepper del pack de 1 suma Negro al final y quita del final", () => {
-    let s = cartReducer(ESTADO_INICIAL, { type: "agregarBundle", id: "1", modelos: ["azul"] });
+  it("el stepper del pack de 1 suma Azul al final y quita del final", () => {
+    let s = cartReducer(ESTADO_INICIAL, { type: "agregarBundle", id: "1", modelos: ["rosa"] });
     s = cartReducer(s, { type: "subirCantidad" });
-    expect(s.modelos).toEqual(["azul", "negro"]);
+    expect(s.modelos).toEqual(["rosa", "azul"]);
     s = cartReducer(s, { type: "bajarCantidad" });
-    expect(s.modelos).toEqual(["azul"]);
+    expect(s.modelos).toEqual(["rosa"]);
   });
 
   it("quitar el pack vacía los modelos", () => {
@@ -120,24 +146,24 @@ describe("carrito — los modelos viajan con el pack", () => {
     expect(mix).toEqual(negro);
   });
 
-  it("la extra nace en Negro, se cambia y vuelve a Negro al quitarla", () => {
-    let s = cartReducer(conPack({ packId: "2", modelos: ["negro", "negro"] }), {
+  it("la extra nace en Azul, se cambia y vuelve a Azul al quitarla", () => {
+    let s = cartReducer(conPack({ packId: "2", modelos: ["verde", "verde"] }), {
       type: "agregarExtra",
     });
-    expect(s.modeloExtra).toBe("negro");
+    expect(s.modeloExtra).toBe("azul");
     s = cartReducer(s, { type: "cambiarModeloExtra", modelo: "rosa" });
     expect(s.modeloExtra).toBe("rosa");
     s = cartReducer(s, { type: "quitarExtra" });
-    expect(s.modeloExtra).toBe("negro");
+    expect(s.modeloExtra).toBe("azul");
   });
 
-  it("un carrito guardado antes de los modelos se hidrata en Negro", () => {
+  it("un carrito guardado antes de los modelos se hidrata en Azul", () => {
     const s = cartReducer(ESTADO_INICIAL, {
       type: "hidratar",
       estado: { packId: "3", packQty: 1, hasExtra: true },
     });
-    expect(s.modelos).toEqual(["negro", "negro", "negro"]);
-    expect(s.modeloExtra).toBe("negro");
+    expect(s.modelos).toEqual(["azul", "azul", "azul"]);
+    expect(s.modeloExtra).toBe("azul");
   });
 
   it("hidratar conserva modelos válidos y corrige el largo", () => {
@@ -157,18 +183,18 @@ describe("checkout — modelos desde el carrito o desde Comprar ahora", () => {
     expect(p.modelos).toEqual(["floral", "gris"]);
   });
 
-  it("un link viejo sin `modelos` sigue funcionando, en Negro", () => {
+  it("un link viejo sin `modelos` sigue funcionando, en Azul", () => {
     const p = pedidoDesdeParams({ pack: "3" })!;
-    expect(p.modelos).toEqual(["negro", "negro", "negro"]);
+    expect(p.modelos).toEqual(["azul", "azul", "azul"]);
     expect(p.modeloExtra).toBeUndefined();
   });
 
   it("params con más o menos modelos que el pack se ajustan al pack", () => {
     expect(pedidoDesdeParams({ pack: "1", modelos: "azul,rosa" })!.modelos).toEqual(["azul"]);
-    expect(pedidoDesdeParams({ pack: "3", modelos: "azul" })!.modelos).toEqual([
+    expect(pedidoDesdeParams({ pack: "3", modelos: "verde" })!.modelos).toEqual([
+      "verde",
       "azul",
-      "negro",
-      "negro",
+      "azul",
     ]);
   });
 
@@ -181,7 +207,7 @@ describe("checkout — modelos desde el carrito o desde Comprar ahora", () => {
     expect(
       modelosDelPedido({ packId: "1", qty: 1, extra: false, modeloExtra: "rosa" }).modeloExtra,
     ).toBeNull();
-    expect(modelosDelPedido({ packId: "1", qty: 1, extra: true }).modeloExtra).toBe("negro");
+    expect(modelosDelPedido({ packId: "1", qty: 1, extra: true }).modeloExtra).toBe("azul");
   });
 
   it("los totales del checkout no dependen de los modelos", () => {
