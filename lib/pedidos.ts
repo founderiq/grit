@@ -20,7 +20,7 @@ import {
   type ZonaId,
 } from "@/lib/content";
 import { QTY_MAX, QTY_MIN } from "@/lib/cart";
-import { esModeloId, unidadesDelPack } from "@/lib/modelos";
+import { esModeloId, estaAgotado, unidadesDelPack } from "@/lib/modelos";
 import {
   totalesCheckout,
   validarContacto,
@@ -169,6 +169,10 @@ export function validarYCalcular(bruto: unknown): ResultadoValidacion {
       errores.push({ campo: "modelos", codigo: "modelo_invalido" });
     } else if (largo !== null && lista.length !== largo) {
       errores.push({ campo: "modelos", codigo: "largo_distinto_del_pack" });
+    } else if (lista.some(estaAgotado)) {
+      // Un modelo sin stock (hoy: Negro) no se vende, aunque venga de un
+      // carrito guardado antes de que se agotara.
+      errores.push({ campo: "modelos", codigo: "modelo_agotado" });
     } else {
       modelos = [...lista];
     }
@@ -178,7 +182,9 @@ export function validarYCalcular(bruto: unknown): ResultadoValidacion {
   let modeloExtra: ModeloId | null = null;
   const modeloExtraBruto = bruto.modeloExtra;
   if (extra && modeloExtraBruto !== undefined && modeloExtraBruto !== null) {
-    if (esModeloId(modeloExtraBruto)) {
+    if (esModeloId(modeloExtraBruto) && estaAgotado(modeloExtraBruto)) {
+      errores.push({ campo: "modeloExtra", codigo: "modelo_agotado" });
+    } else if (esModeloId(modeloExtraBruto)) {
       modeloExtra = modeloExtraBruto;
     } else {
       errores.push({ campo: "modeloExtra", codigo: "modelo_invalido" });
